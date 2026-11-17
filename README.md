@@ -1,42 +1,58 @@
 # skills
 
-A collection of agent skills (the `SKILL.md` mechanism) authored by the maintainer, for the dsh (DeepSeek Harness) plugin ecosystem and general-purpose delivery. One skill is released here today; the remaining dsh plugin skills are listed below as not yet mirrored.
+A collection of agent skills (the `SKILL.md` mechanism) authored by the maintainer. Skills fall into two groups: `plugins/` holds skills that belong to our own dsh (DeepSeek Harness) plugins, and `public/` holds standalone skills that belong to no plugin.
+
+## Repository layout
+
+```
+public/<skill>/                 standalone skills, not tied to any plugin
+plugins/<plugin>/<skill>/       skills belonging to our own dsh plugins
+```
+
+- A skill is one directory containing a `SKILL.md` and optional `references/`. The directory name matches the skill's `name`.
+- `public/` skills stand on their own: they are useful with or without any plugin installed.
+- `plugins/<plugin>/` groups the skills of one plugin repository. That directory appears once at least one of the plugin's skills is present here.
 
 ## Install
 
-A skill is just a directory containing a `SKILL.md` (and optional `references/`). To install one, copy its directory into an agent skills directory. This machine uses two such directories, and the convention is to place a real copy in each rather than a symlink:
+Both harnesses on this setup read skills from `~/.agents/skills`, so one copy there is enough:
 
-- `~/.agents/skills/`
-- `~/.zcode/skills/`
-
-Example (replace `<skill-name>` with the directory name, e.g. `proof-it-works`):
+- `~/.agents/skills/` — read by dsh and by zcode
+- `~/.zcode/skills/` — read by zcode only; a copy here is unnecessary when the skill already lives in `~/.agents/skills`
 
 ```sh
 cp -R public/<skill-name> ~/.agents/skills/
-cp -R public/<skill-name> ~/.zcode/skills/
+cp -R plugins/<plugin>/<skill-name> ~/.agents/skills/
 ```
-
-Copying a directory into both locations keeps each agent's skill set self-contained and avoids breakage when one directory is moved or synced.
 
 ## Skills
 
-| Skill | Path | Status |
-|-------|------|--------|
-| proof-it-works | `public/proof-it-works` | released |
-| dsh-approval-policy-config | `dsh-approval-policy` (source repo) | not yet mirrored |
-| dsh-cron-config | `dsh-cron` (source repo) | not yet mirrored |
-| dsh-dcp-config | `dsh-dcp` (source repo) | not yet mirrored |
-| dsh-feishu-config | `dsh-feishu` (source repo) | not yet mirrored |
-| dsh-llm-proxy-config | `dsh-llm-proxy` (source repo) | not yet mirrored |
-| dsh-subagent-registry-config | `dsh-subagent-registry` (source repo) | not yet mirrored |
-| dsh-topics-memory-config, dsh-topics-memory-laya | `dsh-topics-memory` (source repo) | not yet mirrored |
-| dsh-tui-pi-config | `dsh-tui-pi` (source repo) | not yet mirrored |
-| dsh-vault-config | `dsh-vault` (source repo) | not yet mirrored |
-| dsh-workflow-config | `dsh-workflow` (source repo) | not yet mirrored |
+### public
 
-Only `public/proof-it-works` has content in this repository. Every other row is listed for completeness and is not yet present here.
+| Skill | Path | What it does |
+|-------|------|--------------|
+| proof-it-works | `public/proof-it-works` | A hard gate on completion claims: work counts as done only after the real surface has been driven and the evidence is on disk. |
+
+### plugins
+
+No plugin skills are in this repository yet. Each skill below currently lives inside its own plugin repository, which remains its source of truth until the skill is moved here:
+
+| plugin repo | skill |
+|-------------|-------|
+| dsh-approval-policy | dsh-approval-policy-config |
+| dsh-cron | dsh-cron-config |
+| dsh-dcp | dsh-dcp-config |
+| dsh-feishu | dsh-feishu-config |
+| dsh-llm-proxy | dsh-llm-proxy-config |
+| dsh-subagent-registry | dsh-subagent-registry-config |
+| dsh-topics-memory | dsh-topics-memory-config, dsh-topics-memory-laya |
+| dsh-tui-pi | dsh-tui-pi-config |
+| dsh-vault | dsh-vault-config |
+| dsh-workflow | dsh-workflow-config |
 
 ## `public/proof-it-works`
+
+This skill is standalone: it does not require any dsh plugin.
 
 ### Problem it solves
 
@@ -69,23 +85,6 @@ Raw evidence is written to `.proof/<task-name>/` at the repo root (kebab-case na
 ### Known limit
 
 Text rules cannot stop a determined actor from forging log files. The last line of defense is the `Change ref` (the commit containing the change under test) plus a fresh re-execution against that exact diff, so a reviewer can tie every artifact back to a specific change and working tree.
-
-## Planned / not yet mirrored
-
-The following skills currently have their single source of truth inside their respective plugin repos (each verified to exist locally under `~/repo/<plugin>`). Before they are brought into this repository, a decision is needed on whether to mirror or migrate them, to avoid two sources drifting apart.
-
-| plugin repo | skill |
-|-------------|-------|
-| dsh-approval-policy | dsh-approval-policy-config |
-| dsh-cron | dsh-cron-config |
-| dsh-dcp | dsh-dcp-config |
-| dsh-feishu | dsh-feishu-config |
-| dsh-llm-proxy | dsh-llm-proxy-config |
-| dsh-subagent-registry | dsh-subagent-registry-config |
-| dsh-topics-memory | dsh-topics-memory-config, dsh-topics-memory-laya |
-| dsh-tui-pi | dsh-tui-pi-config |
-| dsh-vault | dsh-vault-config |
-| dsh-workflow | dsh-workflow-config |
 
 ## Conventions
 
