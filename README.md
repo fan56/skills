@@ -95,4 +95,4 @@ Text rules cannot stop a determined actor from forging log files. The last line 
 
 ## License
 
-Apache-2.0. See [LICENSE](LICENSE).
+Licensed under the [Apache 2.0-NC License](./LICENSE) (identifier: LicenseRef-Apache-2.0-NC; NC = No Claude, not Non-Commercial). Source-available, not OSI-approved open source. The license text comes from [try-works/apachenc](https://github.com/try-works/apachenc) with its optional automated-agent notice removed. Copyright 2026 fan56.
