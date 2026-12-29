@@ -32,6 +32,7 @@ cp -R plugins/<plugin>/<skill-name> ~/.agents/skills/
 | Skill | Path | What it does |
 |-------|------|--------------|
 | proof-it-works | `public/proof-it-works` | A hard gate on completion claims: work counts as done only after the real surface has been driven and the evidence is on disk. |
+| talk-like-human | `public/talk-like-human` | Rewrites a reply or given text into plain Chinese: drops filler, clichés, translationese and extra formatting without changing facts. |
 
 ### plugins
 
@@ -85,6 +86,14 @@ Raw evidence is written to `.proof/<task-name>/` at the repo root (kebab-case na
 ### Known limit
 
 Text rules cannot stop a determined actor from forging log files. The last line of defense is the `Change ref` (the commit containing the change under test) plus a fresh re-execution against that exact diff, so a reviewer can tie every artifact back to a specific change and working tree.
+
+## `public/talk-like-human`
+
+This skill is standalone: it does not require any dsh plugin.
+
+Rewrite the previous assistant reply, or the text the user names, into plain Chinese. It changes wording only: facts, conclusions, numbers, code, commands, logs, paths and raw error messages stay as they are. The user triggers it with 「说人话」 or `/talk-like-human`; without a target, the previous assistant reply is rewritten.
+
+The 23 rules cover leading with the conclusion, cutting openers and closers, one idea per sentence, active voice, concrete wording, consistent names, no decorative emoji, and keeping risk notes, limits and open questions.
 
 ## Conventions
 
