@@ -28,6 +28,7 @@ export OUT_DIR=/tmp/<name>-verify/out                                       # �
 export DARWIN_CLEARANCE=48px CENTER_COL=480                                 # 额外跑 darwin 让位 + 480px 中央列几何场景
 ```
 
+- `NODE_PATH` 执行后 `echo $NODE_PATH` 应指向含 playwright 的 node_modules；若输出 `.` 表示 `~/.npm/_npx` 下没找到 playwright，先运行一次 `npx playwright --version` 生成缓存再重试；本机有多个 playwright 缓存时，确认取到的是你要用的版本。
 - `PLAYWRIGHT_CHROMIUM_EXECUTABLE`：本机 `NODE_PATH` 里的 Playwright 版本期望 `chromium_headless_shell-1224`，但缓存里装的是
   `-1228`，不指定会报 `Executable doesn't exist at .../chromium_headless_shell-1224/...`；按缓存实际目录指到
   `chrome-headless-shell`（其余 Playwright 版本同理，先 `ls $PLAYWRIGHT_BROWSERS_PATH`）。

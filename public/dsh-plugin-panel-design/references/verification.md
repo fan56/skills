@@ -12,6 +12,7 @@ export NODE_PATH=$(dirname "$(find ~/.npm/_npx -maxdepth 3 -type d -name playwri
 export PLAYWRIGHT_BROWSERS_PATH=$HOME/Library/Caches/ms-playwright
 ```
 
+- `NODE_PATH` 执行后 `echo $NODE_PATH` 应指向含 playwright 的 node_modules；若输出 `.` 表示 `~/.npm/_npx` 下没找到 playwright，先运行一次 `npx playwright --version` 生成缓存再重试；本机有多个 playwright 缓存时，确认取到的是你要用的版本。
 - Node + Playwright 1.61，Chromium headless shell 1228。
 - 临时脚本与截图放 `/tmp/skill-author/` 或 `/tmp/verify-<name>/`；不要写进源码目录。
 - 原型支持查询参数：`?theme=dark|light`、`?host=page|main|row`（`方案B.html:10-18`、`:2399-2406`）。
@@ -21,10 +22,12 @@ export PLAYWRIGHT_BROWSERS_PATH=$HOME/Library/Caches/ms-playwright
 ```bash
 NODE_PATH=$(dirname "$(find ~/.npm/_npx -maxdepth 3 -type d -name playwright -print -quit)") \
 PLAYWRIGHT_BROWSERS_PATH=$HOME/Library/Caches/ms-playwright \
-node ~/.zcode/cli/plugins/cache/zcode-plugins-official/design/*/skills/design/scripts/audit.mjs \
+node ~/.zcode/cli/plugins/cache/zcode-plugins-official/design/<version>/skills/design/scripts/audit.mjs \
   "<原型HTML路径>" 1440,1024,768,390
 ```
 
+- 审计脚本路径里的 `<version>` 用 `ls ~/.zcode/cli/plugins/cache/zcode-plugins-official/design/` 查，填本机实际版本（本机当前为 0.8.0）。
+- 执行前 `echo $NODE_PATH` 应指向含 playwright 的 node_modules；若输出 `.` 先运行一次 `npx playwright --version` 生成缓存再重试；有多个 playwright 缓存时确认取到的是你要用的版本。
 - 输出必须 `must fix: none`；advisory 要逐条读：`stretchedBox`（等高拉伸空白）、`leftEdge`（左缘不一致）、
   `layoutAnimation`（过渡了 `grid-template-rows`）是本次踩过的 advisory 类型。
 - 审计脚本会生成临时截图目录，输出里会给路径；用 Read 逐张看关键图（至少 1440 与 390 的 light/dark）。
