@@ -33,6 +33,7 @@ cp -R plugins/<plugin>/<skill-name> ~/.agents/skills/
 |-------|------|--------------|
 | proof-it-works | `public/proof-it-works` | A hard gate on completion claims: work counts as done only after the real surface has been driven and the evidence is on disk. |
 | talk-like-human | `public/talk-like-human` | Rewrites a reply or given text into plain Chinese: drops filler, clichés, translationese and extra formatting without changing facts. |
+| dsh-plugin-panel-design | `public/dsh-plugin-panel-design` | Designs, redesigns and verifies dsh plugin settings panels: inventories fields and states from plugin source, builds a single-file HTML prototype (light/dark and degraded states), then implements it as a React component in `src/client.js` against the dsh host contract. |
 
 ### plugins
 

@@ -1,0 +1,935 @@
+<!doctype html>
+<html lang="zh-CN" data-zcode-design>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>dsh 插件面板骨架模板（占位）</title>
+<!--
+  ============================================================================
+  dsh 插件面板骨架模板 · 起手用
+  ----------------------------------------------------------------------------
+  这是骨架，不是示例数据。使用前请：
+  1. 把所有的「占位」文案（字段标签一、说明文案一、指标标签一……）换成
+     目标插件的真实字段、说明、状态项与操作；不要保留任何占位。
+  2. 按目标插件实际字段分组决定 tab 数量；字段少时不要硬拆成多个 tab。
+  3. 核对目标插件的字段 / 状态项 / 操作清单，补全 references/design-system.md
+     第 4 节的状态覆盖。
+  4. 落地到 src/client.js 时：删除本页的演示开关条、演示数据徽标、主题切换按钮，
+     并按 references/host-contract.md 接入宿主主题与滚动规则。
+  5. 支持 ?theme=light|dark、?host=page|main|row（见文件末尾脚本）。
+  本模板不含任何具体插件的字段、文案或接口名。
+  ============================================================================
+-->
+<script>
+/* 初始主题：URL ?theme=dark|light 优先，否则跟随 prefers-color-scheme。
+   原型专用；落地到宿主时改读 body[data-ds-dark-theme] / --dsw-* token。 */
+(function () {
+  try {
+    var p = new URLSearchParams(location.search).get('theme');
+    var t = (p === 'dark' || p === 'light') ? p
+      : (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    document.documentElement.setAttribute('data-theme', t);
+    window.__themeExplicit = (p === 'dark' || p === 'light');
+  } catch (e) {
+    document.documentElement.setAttribute('data-theme', 'light');
+  }
+})();
+</script>
+<style>
+/* ==========================================================================
+   Token（与 references/design-system.md 一致）
+   ========================================================================== */
+:root {
+  /* macOS 桌面宿主会注入 --dsh-frame-top-clearance: 48px；
+     落地时直接用 var(--dsh-frame-top-clearance, 0px)，删除本变量。 */
+  --frame-top-clearance: 0px;
+
+  --font-sans: "SF Pro Text", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  --font-mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-lg: 15px;
+  --fs-xl: 18px;
+  --lh-body: 1.6;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+
+  --motion: 150ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+
+  --content-max: 1040px;
+  --pad-x: 24px;
+}
+
+:root[data-theme="light"],
+:root:not([data-theme]) {
+  color-scheme: light;
+  --bg: #F4F6F8;
+  --surface: #FFFFFF;
+  --surface-2: #EAEFF3;
+  --ink: #14212B;
+  --ink-2: #3E4E5B;
+  --ink-3: #566673;
+  --line: #D5DDE4;
+  --line-strong: #7F8F9C;
+  --accent: #0C5B66;
+  --accent-hover: #094A53;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #DDEEF0;
+  --ok: #196A43;
+  --ok-bg: #E2F1E9;
+  --warn: #7E4A0D;
+  --warn-bg: #FBF0DC;
+  --danger: #A1242E;
+  --danger-bg: #F8E5E7;
+  --focus: #0C5B66;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121417;
+  --surface: #181C20;
+  --surface-2: #1E2429;
+  --ink: #E8EEF2;
+  --ink-2: #B7C3CB;
+  --ink-3: #93A2AD;
+  --line: #2A3238;
+  --line-strong: #5F6E79;
+  --accent: #74C7D0;
+  --accent-hover: #8ED4DB;
+  --accent-ink: #0A1B1E;
+  --accent-soft: #1B2E33;
+  --ok: #6FCB95;
+  --ok-bg: #14261C;
+  --warn: #E3AD63;
+  --warn-bg: #2A2115;
+  --danger: #F08A92;
+  --danger-bg: #2F1A1E;
+  --focus: #74C7D0;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: var(--fs-md);
+  line-height: var(--lh-body);
+  letter-spacing: 0.01em;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, p, dl, dd, dt, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+
+.mono { font-family: var(--font-mono); font-size: var(--fs-xs); letter-spacing: 0; }
+.muted { color: var(--ink-3); }
+.hint { color: var(--ink-3); font-size: var(--fs-xs); line-height: 1.6; }
+.num { font-variant-numeric: tabular-nums; }
+
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--radius-sm); }
+
+/* ==========================================================================
+   外壳：page 直接打开 / main 定高滚动 / row 宿主滚动
+   ========================================================================== */
+.frame { min-height: 100vh; display: flex; flex-direction: column; }
+.frame > * { flex-shrink: 0; }
+
+html[data-host="main"], html[data-host="main"] body { height: 100%; overflow: hidden; }
+html[data-host="main"] .frame {
+  height: 100%;
+  min-height: 0;
+  flex: 1 1 0%;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+html[data-host="row"] .title-block { display: none; }
+html[data-host="row"] .content,
+html[data-host="row"] .topbar-inner { max-width: 960px; }
+
+/* ---- 吸顶顶栏 ---- */
+.topbar {
+  container-type: inline-size;
+  container-name: topbar;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  padding-top: var(--frame-top-clearance);
+  transition: border-color var(--motion) var(--ease);
+}
+.topbar-inner {
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 10px var(--pad-x);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.title-block { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.page-title { font-size: var(--fs-xl); line-height: 1.3; font-weight: 650; letter-spacing: -0.005em; }
+.chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: var(--fs-xs); line-height: 1.5; font-weight: 550;
+  padding: 1px 8px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink-2);
+  white-space: nowrap;
+}
+.chip-version { font-family: var(--font-mono); letter-spacing: 0; background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+.topbar-tools { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* 分段控件式 tab */
+.tabs {
+  display: inline-flex; align-items: center; flex-wrap: nowrap; gap: 2px;
+  padding: 2px; background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.tab {
+  appearance: none; white-space: nowrap; border: 1px solid transparent; background: transparent;
+  color: var(--ink-2); font-size: var(--fs-sm); font-weight: 550; line-height: 1.45;
+  padding: 4px 14px; border-radius: var(--radius-sm); cursor: pointer; min-height: 28px;
+  transition: background-color var(--motion) var(--ease), color var(--motion) var(--ease), border-color var(--motion) var(--ease);
+}
+.tab:hover { color: var(--ink); }
+.tab.is-active { background: var(--surface); color: var(--ink); border-color: var(--line); font-weight: 650; }
+
+/* 主题切换：仅原型，落地删除 */
+.theme-btn {
+  appearance: none; display: inline-flex; align-items: center; gap: 6px;
+  background: var(--surface); border: 1px solid var(--line-strong); color: var(--ink-2);
+  border-radius: var(--radius-md); padding: 4px 10px; font-size: var(--fs-xs); line-height: 1.45;
+  min-height: 32px; cursor: pointer;
+  transition: background-color var(--motion) var(--ease), border-color var(--motion) var(--ease), color var(--motion) var(--ease);
+}
+.theme-btn:hover { background: var(--surface-2); color: var(--ink); }
+
+/* ---- 内容列 ---- */
+.content {
+  container-type: inline-size;
+  container-name: panel;
+  flex: 1 0 auto;
+  width: 100%;
+  max-width: var(--content-max);
+  margin: 0 auto;
+  padding: 20px var(--pad-x) 40px;
+}
+.tab-panel { animation: panel-in var(--motion) var(--ease); }
+@keyframes panel-in {
+  from { opacity: 0.72; transform: translateY(2px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ==========================================================================
+   通用组件
+   ========================================================================== */
+.btn {
+  appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 32px; padding: 5px 12px; border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md); background: var(--surface); color: var(--ink);
+  font-size: var(--fs-sm); font-weight: 550; line-height: 1.45; cursor: pointer; white-space: nowrap;
+  transition: background-color var(--motion) var(--ease), border-color var(--motion) var(--ease), color var(--motion) var(--ease);
+}
+.btn:hover { background: var(--surface-2); }
+.btn:disabled { background: var(--surface-2); color: var(--ink-3); border-color: var(--line); cursor: not-allowed; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn-primary:disabled { background: var(--surface-2); border-color: var(--line); color: var(--ink-3); }
+.btn-quiet { border-color: transparent; background: transparent; color: var(--ink-2); }
+.btn-quiet:hover { background: var(--surface-2); color: var(--ink); }
+.btn-sm { min-height: 28px; padding: 3px 10px; font-size: var(--fs-xs); }
+
+.badge {
+  display: inline-flex; align-items: center; font-size: var(--fs-xs); line-height: 1.5; font-weight: 550;
+  padding: 1px 7px; border-radius: var(--radius-sm); white-space: nowrap;
+}
+.badge-neutral { background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--line); }
+.badge-warn { background: var(--warn-bg); color: var(--warn); }
+.badge-ok { background: var(--ok-bg); color: var(--ok); }
+
+.state { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); font-weight: 600; }
+.state .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex: none; }
+.state-ok { color: var(--ok); }
+.state-warn { color: var(--warn); }
+.state-danger { color: var(--danger); }
+.state-muted { color: var(--ink-3); }
+
+.notice {
+  display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px;
+  border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--surface-2);
+  color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.6;
+}
+.notice svg { width: 15px; height: 15px; flex: none; margin-top: 3px; }
+.notice-warn { background: var(--warn-bg); border-color: transparent; color: var(--warn); }
+
+.card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg);
+  padding: 16px; min-width: 0;
+}
+.card + .card, .stack > * + * { margin-top: 16px; }
+.card-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 6px 12px; margin-bottom: 12px;
+}
+.card-title { font-size: var(--fs-lg); font-weight: 650; line-height: 1.4; letter-spacing: 0.02em; }
+.card-note { font-size: var(--fs-xs); color: var(--ink-3); }
+.card > .notice { margin-bottom: 10px; }
+
+.stale-banner svg { width: 15px; height: 15px; flex: none; }
+.stale-banner {
+  margin-bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  padding: 10px 12px; border-radius: var(--radius-md);
+  background: var(--danger-bg); color: var(--danger); font-size: var(--fs-sm);
+}
+
+/* ==========================================================================
+   状态区
+   ========================================================================== */
+.status-top {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 8px 12px; margin-bottom: 12px;
+}
+.status-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.updated { font-size: var(--fs-xs); color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.updated time { font-family: var(--font-mono); letter-spacing: 0; }
+
+.metrics {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px; margin-bottom: 16px;
+}
+.metric-card {
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg);
+  padding: 12px 14px; min-width: 0;
+}
+.metric-label { font-size: var(--fs-xs); color: var(--ink-3); letter-spacing: 0.04em; margin-bottom: 4px; }
+.metric-value { font-size: var(--fs-lg); font-weight: 650; line-height: 1.5; min-width: 0; overflow-wrap: anywhere; }
+
+.kv { display: grid; }
+.kv-row {
+  display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px;
+  padding: 7px 0; border-top: 1px solid var(--line); align-items: baseline;
+}
+.kv-row:first-child { border-top: 0; padding-top: 0; }
+.kv-row:last-child { padding-bottom: 0; }
+.kv dt { color: var(--ink-2); font-size: var(--fs-sm); }
+.kv dd { font-size: var(--fs-sm); min-width: 0; overflow-wrap: anywhere; }
+
+.table-wrap { overflow-x: auto; }
+.table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.table th {
+  text-align: left; font-weight: 600; color: var(--ink-2); font-size: var(--fs-xs);
+  padding: 6px 10px; border-bottom: 1px solid var(--line); white-space: nowrap;
+}
+.table td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.table tr:last-child td { border-bottom: 0; }
+.table .col-num { text-align: right; font-variant-numeric: tabular-nums; }
+
+.state-card { padding: 24px 16px; }
+.state-title { font-size: var(--fs-md); font-weight: 600; margin-bottom: 6px; }
+.state-msg { font-size: var(--fs-sm); color: var(--ink-2); }
+.state-actions { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+.skeleton { margin-top: 14px; display: grid; gap: 8px; max-width: 420px; }
+.skeleton span { display: block; height: 10px; border-radius: 3px; background: var(--surface-2); }
+
+/* ==========================================================================
+   字段行与表单控件
+   ========================================================================== */
+.field-list { display: grid; }
+.field-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 250px) minmax(130px, 170px);
+  gap: 4px 16px; padding: 12px 0; border-top: 1px solid var(--line); align-items: start;
+}
+.field-row:first-child { border-top: 0; padding-top: 4px; }
+.field-row:last-child { padding-bottom: 2px; }
+.field-label-line { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.field-name {
+  display: block; font-size: var(--fs-sm); font-weight: 600; line-height: 1.55;
+  color: var(--ink); letter-spacing: 0.02em; margin-bottom: 2px;
+}
+.field-desc { font-size: var(--fs-sm); color: var(--ink-3); line-height: 1.6; }
+.field-control { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field-control-row { display: flex; gap: 8px; align-items: stretch; min-width: 0; }
+.field-control-row .input { flex: 1 1 auto; min-width: 0; }
+.field-control-row .btn { flex: none; }
+.field-feedback { font-size: var(--fs-xs); line-height: 1.55; min-height: 20px; overflow-wrap: anywhere; }
+.fb-saving { color: var(--ink-3); }
+.fb-ok { color: var(--ok); font-weight: 550; }
+.fb-err { color: var(--danger); font-weight: 550; }
+
+.input, .select, .textarea {
+  width: 100%; min-height: 34px; padding: 5px 9px;
+  border: 1px solid var(--line-strong); border-radius: var(--radius-md);
+  background: var(--surface); color: var(--ink); font-size: var(--fs-sm); line-height: 1.5;
+  transition: border-color var(--motion) var(--ease), background-color var(--motion) var(--ease);
+}
+.input:hover, .select:hover, .textarea:hover { border-color: var(--ink-3); }
+.input:focus-visible, .select:focus-visible, .textarea:focus-visible {
+  outline: 2px solid var(--focus); outline-offset: 1px; border-color: var(--focus);
+}
+.input[aria-invalid="true"], .textarea[aria-invalid="true"] { border-color: var(--danger); }
+.input:disabled, .select:disabled, .textarea:disabled {
+  background: var(--surface-2); color: var(--ink-3); border-color: var(--line);
+  cursor: not-allowed; opacity: 1; -webkit-text-fill-color: var(--ink-3);
+}
+.textarea { min-height: 78px; resize: vertical; font-family: var(--font-mono); font-size: var(--fs-xs); line-height: 1.6; }
+.select {
+  appearance: none; padding-right: 28px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%23566673' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 9px center;
+}
+:root[data-theme="dark"] .select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12' fill='none' stroke='%2393A2AD' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.5 6 7.5 9 4.5'/%3E%3C/svg%3E");
+}
+
+/* 原生 button role=switch，可见文字仅 开/关 */
+.switch {
+  appearance: none; display: inline-flex; align-items: center; gap: 8px;
+  min-height: 34px; padding: 4px 10px 4px 6px;
+  border: 1px solid var(--line-strong); border-radius: 999px;
+  background: var(--surface); color: var(--ink-2);
+  font-size: var(--fs-xs); font-weight: 600; line-height: 1.5; cursor: pointer; width: fit-content;
+  transition: background-color var(--motion) var(--ease), border-color var(--motion) var(--ease), color var(--motion) var(--ease);
+}
+.switch:hover { border-color: var(--ink-3); }
+.switch-track {
+  position: relative; width: 28px; height: 16px; border-radius: 999px;
+  background: var(--surface-2); border: 1px solid var(--line-strong); flex: none;
+  transition: background-color var(--motion) var(--ease), border-color var(--motion) var(--ease);
+}
+.switch-thumb {
+  position: absolute; top: 1px; left: 1px; width: 12px; height: 12px; border-radius: 50%;
+  background: var(--ink-3);
+  transition: transform var(--motion) var(--ease), background-color var(--motion) var(--ease);
+}
+.switch.is-on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.switch.is-on .switch-track { background: var(--accent); border-color: var(--accent); }
+.switch.is-on .switch-thumb { transform: translateX(12px); background: var(--accent-ink); }
+.switch:disabled { background: var(--surface-2); border-color: var(--line); color: var(--ink-3); cursor: not-allowed; }
+
+/* 动作行 */
+.action-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.action-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+/* ==========================================================================
+   原型演示开关条（仅原型；真实 UI 中不存在）
+   ========================================================================== */
+.demo-bar {
+  border-top: 1px dashed var(--line-strong);
+  background: var(--surface-2);
+  padding: 12px var(--pad-x) 16px;
+  margin-top: 8px;
+}
+.demo-bar-inner {
+  border: 1px dashed var(--line-strong); border-radius: var(--radius-md);
+  padding: 10px 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+}
+.demo-title {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: var(--fs-xs); font-weight: 650; color: var(--ink-2); letter-spacing: 0.02em;
+}
+.demo-title svg { width: 13px; height: 13px; flex: none; }
+.demo-details { max-width: var(--content-max); margin: 0 auto; }
+.demo-summary {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 4px 12px; cursor: pointer; list-style: none; padding: 4px 2px;
+}
+.demo-summary::-webkit-details-marker { display: none; }
+.demo-foot { font-size: var(--fs-xs); color: var(--ink-3); }
+.demo-details[open] .demo-bar-inner { margin-top: 8px; }
+.demo-item { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-md); color: var(--ink-2); min-width: 0; }
+.demo-item select {
+  appearance: auto; min-height: 28px; max-width: 100%;
+  border: 1px dashed var(--line-strong); border-radius: var(--radius-sm);
+  background: var(--surface); color: var(--ink); font-size: var(--fs-xs); padding: 2px 4px;
+}
+
+/* ==========================================================================
+   响应式：按面板容器宽度（宿主中央列 400–480px 时视口仍可能是 1440）
+   ========================================================================== */
+@container panel (max-width: 900px) {
+  .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+}
+@container panel (max-width: 680px) {
+  .field-row { grid-template-columns: 1fr; gap: 8px; }
+  .field-feedback { min-height: 16px; }
+  .field-control-row { flex-wrap: wrap; }
+  .field-control-row .btn { flex: 1 1 auto; }
+  .kv-row { grid-template-columns: 88px minmax(0, 1fr); gap: 10px; }
+  .card { padding: 14px; }
+  .metric-card { padding: 10px 12px; }
+  .metric-value { font-size: var(--fs-md); }
+  .action-row { align-items: flex-start; }
+}
+@container topbar (max-width: 560px) {
+  .topbar-inner { padding: 8px var(--pad-x); gap: 6px 8px; }
+  .topbar-tools { gap: 6px; flex-wrap: nowrap; max-width: 100%; }
+  .tabs { gap: 0; }
+  .tab { padding: 4px 9px; font-size: var(--fs-xs); min-height: 30px; }
+  .theme-btn { padding: 4px 7px; min-height: 30px; }
+}
+@media (max-width: 767px) {
+  :root { --pad-x: 16px; }
+  .content { padding: 14px var(--pad-x) 32px; }
+  .demo-bar { padding: 12px var(--pad-x) 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+<div class="frame">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <!-- 标题块：Plugins 行路径（host=row）下隐藏，宿主已画面包屑与标题 -->
+      <div class="title-block">
+        <h1 class="page-title">插件名称</h1>
+        <span class="chip chip-version">v0.0.0</span>
+      </div>
+      <div class="topbar-tools">
+        <div class="tabs" role="tablist" aria-label="面板分区">
+          <button class="tab is-active" id="tab-status" type="button" role="tab" aria-selected="true" aria-controls="panel-status" tabindex="0">状态</button>
+          <button class="tab" id="tab-config" type="button" role="tab" aria-selected="false" aria-controls="panel-config" tabindex="-1">配置</button>
+        </div>
+        <button class="theme-btn" id="themeToggle" type="button" aria-label="切换主题">
+          <span id="themeLabel">深色</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="content">
+    <!-- ================= 状态 tab ================= -->
+    <section id="panel-status" role="tabpanel" aria-labelledby="tab-status" class="tab-panel">
+      <div class="status-top">
+        <span class="badge badge-neutral">演示数据</span>
+        <div class="status-toolbar">
+          <span class="updated">上次更新 <time id="updatedAt">--:--:--</time></span>
+          <button class="btn btn-sm" id="refreshBtn" data-action="refresh" type="button">刷新</button>
+        </div>
+      </div>
+
+      <div id="staleBanner" class="stale-banner" role="alert" hidden>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.2 14 13H2L8 2.2z"/><path d="M8 6.4v3.2M8 11.4h.01"/></svg>
+        <span>读取失败：示例错误信息（已有数据保留）</span>
+        <button class="btn btn-sm" type="button" data-action="retry">重试</button>
+      </div>
+
+      <div id="statusLoading" class="card state-card" hidden>
+        <p class="state-msg">读取中…</p>
+        <div class="skeleton" aria-hidden="true"><span></span><span></span><span></span></div>
+      </div>
+
+      <div id="statusEmpty" class="card state-card" hidden>
+        <p class="state-title">暂无状态数据</p>
+        <p class="state-msg">暂时没有可显示的内容，可重新读取或检查连接。</p>
+        <div class="state-actions"><button class="btn" type="button" data-action="reload">重新读取</button></div>
+      </div>
+
+      <div id="statusFailed" class="card state-card" hidden>
+        <p class="state-title">读取失败：示例错误信息</p>
+        <p class="state-msg">请检查连接后重试。</p>
+        <div class="state-actions"><button class="btn" type="button" data-action="retry">重试</button></div>
+      </div>
+
+      <div id="statusReady">
+        <div class="metrics">
+          <div class="metric-card">
+            <p class="metric-label">指标标签一</p>
+            <p class="metric-value"><span class="state state-ok"><span class="dot" aria-hidden="true"></span>状态值一</span></p>
+          </div>
+          <div class="metric-card">
+            <p class="metric-label">指标标签二</p>
+            <p class="metric-value"><span class="state state-warn"><span class="dot" aria-hidden="true"></span>状态值二</span></p>
+          </div>
+          <div class="metric-card">
+            <p class="metric-label">指标标签三</p>
+            <p class="metric-value">数值三</p>
+          </div>
+          <div class="metric-card">
+            <p class="metric-label">指标标签四</p>
+            <p class="metric-value">状态值四</p>
+          </div>
+        </div>
+
+        <div class="stack">
+          <section class="card">
+            <div class="card-head">
+              <h2 class="card-title">详情卡片标题</h2>
+              <span class="card-note">只读详情</span>
+            </div>
+            <dl class="kv">
+              <div class="kv-row"><dt>详情标签一</dt><dd>详情值一</dd></div>
+              <div class="kv-row"><dt>详情标签二</dt><dd class="mono break">详情值二（等宽标识示例）</dd></div>
+              <div class="kv-row"><dt>详情标签三</dt><dd>详情值三</dd></div>
+              <div class="kv-row"><dt>详情标签四</dt><dd>（无）</dd></div>
+            </dl>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2 class="card-title">表格卡片标题</h2>
+              <span class="card-note">同类记录</span>
+            </div>
+            <div class="table-wrap">
+              <table class="table">
+                <thead>
+                  <tr><th scope="col">记录名称</th><th scope="col">状态</th><th scope="col" class="col-num">数量</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td>记录一</td><td>状态一</td><td class="col-num">12</td></tr>
+                  <tr><td>记录二</td><td>状态二</td><td class="col-num">3</td></tr>
+                  <tr><td>记录三</td><td>状态三</td><td class="col-num">0</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 配置 tab ================= -->
+    <section id="panel-config" role="tabpanel" aria-labelledby="tab-config" class="tab-panel" hidden>
+      <div class="status-top">
+        <span class="badge badge-neutral">演示数据</span>
+      </div>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">字段卡片标题</h2>
+          <span class="card-note">字段分组说明</span>
+        </div>
+        <div class="field-list">
+          <div class="field-row">
+            <div class="field-info">
+              <div class="field-label-line">
+                <span class="field-name" id="lbl-switch">字段标签一</span>
+                <span class="badge badge-warn">会重连示例</span>
+              </div>
+              <p class="field-desc" id="desc-switch">说明文案一：此处说明该开关的作用、默认值或影响。</p>
+            </div>
+            <div class="field-control">
+              <button class="switch is-on" id="f-switch" type="button" role="switch" aria-checked="true" aria-labelledby="lbl-switch" aria-describedby="desc-switch fb-switch">
+                <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+                <span class="switch-text">开</span>
+              </button>
+            </div>
+            <div class="field-feedback" id="fb-switch" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="field-row">
+            <div class="field-info">
+              <div class="field-label-line"><label class="field-name" for="f-select">字段标签二</label></div>
+              <p class="field-desc" id="desc-select">说明文案二：此处说明可选项之间的差异。</p>
+            </div>
+            <div class="field-control">
+              <select class="select" id="f-select" aria-describedby="desc-select fb-select">
+                <option value="one">选项一</option>
+                <option value="two">选项二</option>
+                <option value="three">选项三</option>
+              </select>
+            </div>
+            <div class="field-feedback" id="fb-select" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="field-row">
+            <div class="field-info">
+              <div class="field-label-line"><label class="field-name" for="f-number">字段标签三（数字）</label></div>
+              <p class="field-desc" id="desc-number">说明文案三：写明单位、范围与生效方式。</p>
+            </div>
+            <div class="field-control">
+              <input class="input num" id="f-number" type="number" min="0" max="100" step="1" inputmode="numeric" value="50" aria-describedby="desc-number fb-number" aria-invalid="false">
+            </div>
+            <div class="field-feedback" id="fb-number" role="status" aria-live="polite">已保存</div>
+          </div>
+
+          <div class="field-row">
+            <div class="field-info">
+              <div class="field-label-line"><label class="field-name" for="f-text">字段标签四（文本）</label></div>
+              <p class="field-desc" id="desc-text">说明文案四：写明格式要求与保存方式。</p>
+            </div>
+            <div class="field-control">
+              <div class="field-control-row">
+                <input class="input mono" id="f-text" type="text" autocomplete="off" spellcheck="false" value="占位值" aria-describedby="desc-text fb-text">
+                <button class="btn btn-primary" type="button">保存</button>
+              </div>
+            </div>
+            <div class="field-feedback" id="fb-text" role="status" aria-live="polite"></div>
+          </div>
+
+          <div class="field-row">
+            <div class="field-info">
+              <div class="field-label-line"><label class="field-name" for="f-textarea">字段标签五（多行）</label></div>
+              <p class="field-desc" id="desc-textarea">说明文案五：写明每行一项、是否去空行。</p>
+            </div>
+            <div class="field-control">
+              <div class="field-control-row">
+                <textarea class="textarea" id="f-textarea" rows="3" aria-describedby="desc-textarea fb-textarea">占位项一
+占位项二</textarea>
+                <button class="btn btn-primary" type="button">保存名单</button>
+              </div>
+            </div>
+            <div class="field-feedback" id="fb-textarea" role="status" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">动作卡片标题</h2>
+          <span class="card-note">行内二次确认示例</span>
+        </div>
+        <div class="action-row">
+          <div class="action-info">
+            <span class="field-name" id="lbl-action">动作名称</span>
+            <p class="field-desc">动作说明文案：说明执行后的影响。</p>
+          </div>
+          <div class="action-ctl">
+            <button class="btn" id="actionRun" type="button" data-action="run">执行动作</button>
+            <button class="btn btn-primary" id="actionConfirm" type="button" hidden>确认执行</button>
+            <button class="btn btn-quiet" id="actionCancel" type="button" hidden>取消</button>
+            <span class="hint" id="actionHint" hidden>再次点击以确认</span>
+            <span class="hint" id="actionResult" role="status" aria-live="polite"></span>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <footer class="demo-bar" aria-label="原型演示开关">
+    <details class="demo-details" id="demoDetails" open>
+      <summary class="demo-summary">
+        <span class="demo-title">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v12M2 8h12"/></svg>
+          原型演示开关，非真实界面
+        </span>
+        <span class="demo-foot">骨架模板 · 占位内容</span>
+      </summary>
+      <div class="demo-bar-inner">
+        <label class="demo-item" for="demo-host">宿主路径
+          <select id="demo-host">
+            <option value="page">直接打开</option>
+            <option value="main">主面板 main</option>
+            <option value="row">Plugins 行 row</option>
+          </select>
+        </label>
+        <label class="demo-item" for="demo-state">页面状态
+          <select id="demo-state">
+            <option value="ready">正常</option>
+            <option value="loading">加载中</option>
+            <option value="empty">空数据</option>
+            <option value="failed">读取失败</option>
+            <option value="stale">刷新失败</option>
+          </select>
+        </label>
+        <label class="demo-item" for="demo-feedback">写入反馈
+          <select id="demo-feedback">
+            <option value="none">无</option>
+            <option value="ok">已保存</option>
+            <option value="err">保存失败</option>
+          </select>
+        </label>
+      </div>
+    </details>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- 状态 ---------- */
+  var state = { host: 'page', status: 'ready', feedback: 'none' };
+
+  /* ---------- 主题（原型专用） ---------- */
+  function applyTheme(theme) {
+    var dark = theme === 'dark';
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    var label = document.getElementById('themeLabel');
+    var btn = document.getElementById('themeToggle');
+    if (label) label.textContent = dark ? '浅色' : '深色';
+    if (btn) btn.setAttribute('aria-label', dark ? '切换到浅色主题' : '切换到深色主题');
+  }
+  document.getElementById('themeToggle').addEventListener('click', function () {
+    applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    window.__themeExplicit = true;
+  });
+
+  /* ---------- Tab ---------- */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+  function selectTab(tab, focus) {
+    tabs.forEach(function (t) {
+      var on = t === tab;
+      t.classList.toggle('is-active', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.setAttribute('tabindex', on ? '0' : '-1');
+      var panel = document.getElementById(t.getAttribute('aria-controls'));
+      if (panel) panel.hidden = !on;
+    });
+    if (focus) tab.focus();
+  }
+  tabs.forEach(function (tab, index) {
+    tab.addEventListener('click', function () { selectTab(tab, false); });
+    tab.addEventListener('keydown', function (e) {
+      var next = null;
+      if (e.key === 'ArrowRight') next = tabs[(index + 1) % tabs.length];
+      else if (e.key === 'ArrowLeft') next = tabs[(index - 1 + tabs.length) % tabs.length];
+      else if (e.key === 'Home') next = tabs[0];
+      else if (e.key === 'End') next = tabs[tabs.length - 1];
+      if (next) { e.preventDefault(); selectTab(next, true); }
+    });
+  });
+
+  /* ---------- 状态区切换（演示占位） ---------- */
+  var statusBlocks = {
+    ready: document.getElementById('statusReady'),
+    loading: document.getElementById('statusLoading'),
+    empty: document.getElementById('statusEmpty'),
+    failed: document.getElementById('statusFailed')
+  };
+  var staleBanner = document.getElementById('staleBanner');
+  function applyStatus(name) {
+    state.status = name;
+    Object.keys(statusBlocks).forEach(function (key) {
+      statusBlocks[key].hidden = !(key === name || (name === 'stale' && key === 'ready'));
+    });
+    staleBanner.hidden = name !== 'stale';
+    var sel = document.getElementById('demo-state');
+    if (sel) sel.value = name;
+  }
+  document.getElementById('demo-state').addEventListener('change', function (e) {
+    applyStatus(e.target.value);
+  });
+
+  /* ---------- 写入反馈（演示占位） ---------- */
+  function applyFeedback(kind) {
+    state.feedback = kind;
+    var fb = document.getElementById('fb-number');
+    if (!fb) return;
+    if (kind === 'ok') { fb.className = 'field-feedback fb-ok'; fb.textContent = '已保存'; }
+    else if (kind === 'err') { fb.className = 'field-feedback fb-err'; fb.textContent = '保存失败：示例错误信息'; }
+    else { fb.className = 'field-feedback'; fb.textContent = ''; }
+  }
+  document.getElementById('demo-feedback').addEventListener('change', function (e) {
+    applyFeedback(e.target.value);
+  });
+
+  /* ---------- 开关（演示占位：仅切换本地视觉状态） ---------- */
+  var demoSwitch = document.getElementById('f-switch');
+  if (demoSwitch) {
+    demoSwitch.addEventListener('click', function () {
+      var on = demoSwitch.getAttribute('aria-checked') !== 'true';
+      demoSwitch.setAttribute('aria-checked', on ? 'true' : 'false');
+      demoSwitch.classList.toggle('is-on', on);
+      var text = demoSwitch.querySelector('.switch-text');
+      if (text) text.textContent = on ? '开' : '关';
+    });
+  }
+
+  /* ---------- 刷新（演示：更新上次更新时间并还原文案） ---------- */
+  var refreshBtn = document.getElementById('refreshBtn');
+  refreshBtn.addEventListener('click', function () {
+    if (refreshBtn.disabled) return;
+    var original = refreshBtn.textContent;
+    refreshBtn.disabled = true;
+    refreshBtn.textContent = '读取中…';
+    window.setTimeout(function () {
+      refreshBtn.disabled = false;
+      refreshBtn.textContent = original;
+      var time = document.getElementById('updatedAt');
+      if (time) {
+        var d = new Date();
+        var p = function (n) { return (n < 10 ? '0' : '') + n; };
+        time.textContent = p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+      }
+    }, 350);
+  });
+
+  /* ---------- 动作行内二次确认（演示占位） ---------- */
+  var actionRun = document.getElementById('actionRun');
+  var actionConfirm = document.getElementById('actionConfirm');
+  var actionCancel = document.getElementById('actionCancel');
+  var actionHint = document.getElementById('actionHint');
+  var actionResult = document.getElementById('actionResult');
+  actionRun.addEventListener('click', function () {
+    actionRun.hidden = true;
+    actionConfirm.hidden = false;
+    actionCancel.hidden = false;
+    actionHint.hidden = false;
+    actionResult.textContent = '';
+    actionConfirm.focus();
+  });
+  actionCancel.addEventListener('click', function () {
+    actionConfirm.hidden = true;
+    actionCancel.hidden = true;
+    actionHint.hidden = true;
+    actionRun.hidden = false;
+    actionRun.focus();
+  });
+  actionConfirm.addEventListener('click', function () {
+    actionConfirm.hidden = true;
+    actionCancel.hidden = true;
+    actionHint.hidden = true;
+    actionRun.hidden = false;
+    actionResult.textContent = '已完成';
+    actionRun.focus();
+  });
+
+  /* ---------- 宿主路径（page / main / row） ---------- */
+  function applyHost(host) {
+    var v = (host === 'main' || host === 'row') ? host : 'page';
+    state.host = v;
+    document.documentElement.setAttribute('data-host', v);
+    var sel = document.getElementById('demo-host');
+    if (sel) sel.value = v;
+  }
+  document.getElementById('demo-host').addEventListener('change', function (e) {
+    applyHost(e.target.value);
+  });
+
+  /* ---------- 启动 ---------- */
+  try {
+    applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+    var hostParam = null;
+    try { hostParam = new URLSearchParams(location.search).get('host'); } catch (eHost) {}
+    applyHost(hostParam || 'page');
+    var dd = document.getElementById('demoDetails');
+    if (dd && window.innerWidth < 600) dd.open = false;
+    var current = document.getElementById('updatedAt');
+    if (current) {
+      var d0 = new Date();
+      var p0 = function (n) { return (n < 10 ? '0' : '') + n; };
+      current.textContent = p0(d0.getHours()) + ':' + p0(d0.getMinutes()) + ':' + p0(d0.getSeconds());
+    }
+  } catch (err) {
+    document.body.insertAdjacentHTML('afterbegin', '<p class="notice notice-warn">页面初始化失败：' + String(err) + '</p>');
+  }
+
+  try {
+    var mq = window.matchMedia('(prefers-color-scheme: dark)');
+    var onMq = function (ev) {
+      if (window.__themeExplicit) return;
+      applyTheme(ev.matches ? 'dark' : 'light');
+    };
+    if (mq.addEventListener) mq.addEventListener('change', onMq);
+    else if (mq.addListener) mq.addListener(onMq);
+  } catch (e) {}
+})();
+</script>
+</body>
+</html>
